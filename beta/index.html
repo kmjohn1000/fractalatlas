@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fractal Atlas 2.0 beta &middot; a short guide</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="A short visual guide to Fractal Atlas, with what is new in the 2.0 beta and what to try.">
+<meta name="theme-color" content="#05060b"><meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://fractalatlas.com/beta/">
+<meta property="og:type" content="website"><meta property="og:title" content="Fractal Atlas 2.0 beta &middot; a short guide"><meta property="og:description" content="A short visual guide to Fractal Atlas, with what is new in the 2.0 beta and what to try.">
+<meta property="og:image" content="https://fractalatlas.com/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://fractalatlas.com/beta/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon-32.png"><link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+/* Colors come from the app's escape palette (Inferno); the ground is the black of the set's interior. */
+:root {
+  --set: #000; --ink: #f6f4f8; --dim: rgba(246,244,248,.7); --faint: rgba(246,244,248,.42);
+  --violet: #420a68; --magenta: #932667; --ember: #dd513a; --amber: #fca50a; --glow: #fcffa4;
+  --accent: var(--amber);
+  --escape: linear-gradient(90deg, var(--violet), var(--magenta) 30%, var(--ember) 55%, var(--amber) 80%, var(--glow));
+  --serif: ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --bg: var(--set);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--set); color: var(--ink); overflow: hidden; font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+.deck { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
+
+/* top chrome: the progress bar is the escape ramp, one segment per part of the guide */
+.top { position: absolute; z-index: 30; left: 0; right: 0; top: 0; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 14px max(14px, env(safe-area-inset-left)); pointer-events: none; background: linear-gradient(to bottom, rgba(0,0,0,.62), rgba(0,0,0,.38) 60%, rgba(0,0,0,0)); }
+.prog { display: flex; gap: 3px; height: 4px; }
+.prog span { flex: var(--n) 1 0; position: relative; overflow: hidden; border-radius: 2px; background: rgba(246,244,248,.2); }
+/* every fill shows its own slice of one ramp that spans the whole bar */
+.prog b { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--escape); background-size: var(--bar-w, 100vw) 100%; background-position: calc(-1 * var(--off, 0px)) 0; transition: width .4s ease; }
+.meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 9px; font-size: 13px; font-weight: 600; color: var(--ink); text-shadow: 0 1px 8px rgba(0,0,0,.9); }
+.meta .right { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+.meta .getapp { pointer-events: auto; color: var(--set); background: var(--ink); border-radius: 15px; padding: 6px 12px; font-size: 13px; font-weight: 650; text-decoration: none; text-shadow: none; }
+.meta button { pointer-events: auto; background: rgba(0,0,0,.5); color: var(--ink); border: 1px solid rgba(246,244,248,.3); border-radius: 15px; padding: 6px 12px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.meta .count { font-variant-numeric: tabular-nums; color: var(--dim); font-weight: 500; }
+
+.slide { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s .45s; }
+.slide.on { opacity: 1; visibility: visible; transition: opacity .45s ease; }
+.art { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; background: #000; }
+.art > img.full { width: 100%; height: 100%; object-fit: cover; display: block; }
+.art > img.full.fit { object-fit: contain; }
+@media (orientation: landscape) and (min-aspect-ratio: 5/4) { .art > img.full.fit { padding-top: 40px; } }
+.slide.on .art > img.full.drift { animation: drift var(--dur, 12s) ease-out forwards; }
+@keyframes drift { from { transform: scale(1.02); } to { transform: scale(1.12); } }
+.shade { position: absolute; left: 0; right: 0; bottom: 0; height: 62%; z-index: 2; pointer-events: none; background: linear-gradient(to top, #000 0%, rgba(0,0,0,.86) 42%, rgba(0,0,0,0) 100%); }
+
+/* panel slides: art in the upper part, plain text below */
+.panel .art { bottom: auto; top: 52px; height: 52%; background: var(--set); }
+.panel .text { background: var(--set); }
+
+/* type: a serif for headlines (an atlas, not an app store), the system sans for reading */
+.text { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; padding: 18px max(24px, env(safe-area-inset-left)) max(30px, calc(env(safe-area-inset-bottom) + 18px)) max(24px, env(safe-area-inset-left)); }
+.panel .text { top: calc(52% + 52px); }
+h1, h2 { font-family: var(--serif); font-weight: 600; letter-spacing: -.012em; line-height: 1.06; text-wrap: balance; color: var(--ink); }
+h1 { font-size: clamp(38px, 11.4vw, 56px); }
+h2 { font-size: clamp(29px, 8.4vw, 40px); }
+p { margin-top: 10px; font-size: clamp(16px, 4.4vw, 18px); line-height: 1.45; color: var(--dim); max-width: 32em; text-wrap: pretty; }
+p b { color: var(--ink); font-weight: 600; }
+.cap { font-family: var(--serif); font-style: italic; font-size: clamp(15px, 4vw, 17px); line-height: 1.35; color: var(--glow); margin-top: 10px; min-height: 1.35em; font-variant-numeric: tabular-nums; }
+.panel:has(.shotwrap.wide) .art { height: 28%; }
+.panel:has(.shotwrap.wide) .text { top: calc(28% + 52px); }
+
+canvas.anim { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.legendRow { position: absolute; left: 12px; bottom: 8px; z-index: 3; display: flex; gap: 10px; font-size: 12px; color: var(--dim); }
+
+/* thumbnail grids */
+.grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr); gap: 6px; padding: 8px 12px; align-content: center; }
+.grid figure { position: relative; margin: 0; }
+.grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: block; background: var(--set); }
+.grid figcaption { margin-top: 5px; font-size: 12px; line-height: 1.15; text-align: center; color: var(--dim); }
+
+/* labeled screenshots */
+.shotwrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #000; }
+.shot { position: relative; width: min(100%, 100vw); }
+.shot img { width: 100%; display: block; }
+.shot.win { aspect-ratio: var(--ar); overflow: hidden; }
+.shot.win img { position: absolute; top: 0; height: 100%; width: var(--iw); left: var(--il); max-width: none; }
+.ring.dot { border: 0; box-shadow: none; background: none; }
+.ring.dot i { top: 50%; transform: translate(-50%, -50%); }
+.panel:has(.shotwrap.wide) .art { height: 26%; }
+.panel:has(.shotwrap.wide) .text { top: calc(26% + 50px); }
+.ring { position: absolute; border: 2px solid var(--accent); border-radius: 12px; box-shadow: 0 0 0 2px rgba(0,0,0,.5), 0 0 14px rgba(252,165,10,.45); opacity: 0; }
+.slide.on .ring { animation: ringIn .4s ease forwards; animation-delay: calc(var(--i) * 160ms + .2s); }
+@keyframes ringIn { from { opacity: 0; transform: scale(1.25); } to { opacity: 1; transform: none; } }
+.ring i { position: absolute; left: 50%; top: -15px; transform: translateX(-50%); min-width: 22px; height: 22px; border-radius: 11px; background: var(--accent); color: #111; font: 700 13px/22px -apple-system, Helvetica, sans-serif; text-align: center; font-style: normal; }
+.legend { margin-top: 10px; display: grid; gap: 5px; }
+.legend div { display: flex; gap: 10px; align-items: baseline; font-size: clamp(14px, 3.9vw, 17px); color: var(--dim); line-height: 1.25; }
+.legend b { color: var(--ink); font-weight: 600; }
+.legend i { flex: 0 0 22px; height: 22px; border-radius: 11px; background: var(--accent); color: #111; font: 700 13px/22px -apple-system, Helvetica, sans-serif; text-align: center; font-style: normal; transform: translateY(3px); }
+
+/* gesture demo */
+.finger { position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(255,255,255,.34); border: 2px solid rgba(255,255,255,.9); box-shadow: 0 0 12px rgba(0,0,0,.4); opacity: 0; }
+.gesture { position: absolute; left: 0; right: 0; top: 0; height: 100%; }
+.glabel { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-family: var(--serif); font-size: 24px; font-weight: 600; text-shadow: 0 2px 12px rgba(0,0,0,.9); opacity: 0; }
+.slide.on .g1 .finger.a { animation: pinchA 9s infinite; } .slide.on .g1 .finger.b { animation: pinchB 9s infinite; }
+.slide.on .g2 .finger.a { animation: dragA 9s infinite; }
+.slide.on .g3 .finger.a { animation: twistA 9s infinite; } .slide.on .g3 .finger.b { animation: twistB 9s infinite; }
+.slide.on .glabel.l1 { animation: lab1 9s infinite; } .slide.on .glabel.l2 { animation: lab2 9s infinite; } .slide.on .glabel.l3 { animation: lab3 9s infinite; }
+@keyframes pinchA { 0%,2% { opacity: 0; left: 42%; top: 45%; } 5% { opacity: 1; left: 42%; top: 45%; } 28% { opacity: 1; left: 22%; top: 45%; } 31%,100% { opacity: 0; left: 22%; top: 45%; } }
+@keyframes pinchB { 0%,2% { opacity: 0; left: 58%; top: 45%; } 5% { opacity: 1; left: 58%; top: 45%; } 28% { opacity: 1; left: 78%; top: 45%; } 31%,100% { opacity: 0; left: 78%; top: 45%; } }
+@keyframes dragA { 0%,33% { opacity: 0; left: 70%; top: 60%; } 36% { opacity: 1; left: 70%; top: 60%; } 58% { opacity: 1; left: 30%; top: 35%; } 61%,100% { opacity: 0; left: 30%; top: 35%; } }
+@keyframes twistA { 0%,66% { opacity: 0; left: 38%; top: 45%; } 69% { opacity: 1; left: 38%; top: 45%; } 94% { opacity: 1; left: 45%; top: 32%; } 97%,100% { opacity: 0; left: 45%; top: 32%; } }
+@keyframes twistB { 0%,66% { opacity: 0; left: 62%; top: 45%; } 69% { opacity: 1; left: 62%; top: 45%; } 94% { opacity: 1; left: 55%; top: 58%; } 97%,100% { opacity: 0; left: 55%; top: 58%; } }
+@keyframes lab1 { 0%,3% { opacity: 0; } 8%,28% { opacity: 1; } 32%,100% { opacity: 0; } }
+@keyframes lab2 { 0%,35% { opacity: 0; } 40%,58% { opacity: 1; } 62%,100% { opacity: 0; } }
+@keyframes lab3 { 0%,68% { opacity: 0; } 72%,94% { opacity: 1; } 98%,100% { opacity: 0; } }
+
+.dieBadge { position: absolute; z-index: 4; left: 50%; top: 22%; transform: translateX(-50%); width: 92px; height: 92px; border-radius: 24px; background: rgba(0,0,0,.78); border: 2px solid var(--accent); display: grid; place-items: center; box-shadow: 0 0 30px rgba(252,165,10,.4); }
+.dieBadge svg { width: 54px; height: 54px; color: #fff; }
+
+.cta { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; max-width: 360px; }
+.cta a, .cta button { display: block; text-align: center; padding: 14px 18px; border-radius: 14px; font-size: 17px; font-weight: 650; text-decoration: none; border: 0; cursor: pointer; font-family: inherit; }
+.cta .pri { background: var(--ink); color: var(--set); }
+.cta .sec { background: rgba(246,244,248,.12); color: var(--ink); border: 1px solid rgba(246,244,248,.28); }
+.text.end > * { pointer-events: auto; }
+/* shown on the cover only */
+.hint { position: absolute; z-index: 21; left: 0; right: 0; bottom: max(8px, env(safe-area-inset-bottom)); text-align: center; font-size: 13px; color: var(--faint); pointer-events: none; transition: opacity .4s ease; }
+.deck:not(.at-cover) .hint { opacity: 0; }
+
+.two { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; gap: 3px; }
+@media (orientation: landscape) and (min-aspect-ratio: 5/4) { .two { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; } }
+.two figure { position: relative; margin: 0; overflow: hidden; }
+.two img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.two figcaption { position: absolute; left: 8px; bottom: 8px; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: rgba(0,0,0,.66); }
+.looks4 { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 2px; }
+.looks4 figure { position: relative; margin: 0; overflow: hidden; } .looks4 img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.looks4 figcaption { position: absolute; left: 8px; bottom: 7px; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: rgba(0,0,0,.66); }
+
+/* landscape / wide: art left, words right */
+@media (orientation: landscape) and (min-aspect-ratio: 5/4) {
+  .slide { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  .art, .panel .art { position: relative; inset: auto; top: auto; height: auto; }
+  .text, .panel .text { position: relative; top: auto; left: auto; right: auto; bottom: auto; align-self: center; padding: 28px max(26px, env(safe-area-inset-right)) 20px 26px; background: none; }
+  .shade { display: none; }
+  .art .shotwrap { align-items: flex-start; }
+  h1 { font-size: clamp(30px, 8.5vh, 56px); } h2 { font-size: clamp(24px, 6.4vh, 44px); }
+  p { font-size: clamp(14px, 3.6vh, 19px); margin-top: 8px; line-height: 1.38; }
+  .cap { font-size: clamp(13px, 3.3vh, 17px); }
+  .legend { gap: 3px; margin-top: 8px; } .legend div { font-size: clamp(12px, 3.2vh, 16px); }
+  .grid { padding: 36px 10px 6px; gap: 4px; } .grid figcaption { font-size: 10px; margin-top: 2px; }
+  .cta { flex-direction: row; flex-wrap: wrap; } .cta a, .cta button { padding: 10px 14px; font-size: 14px; }
+  .art > img.full.fit { object-fit: contain; }
+  .panel:has(.shotwrap.wide) .art { height: auto; }
+  .panel:has(.shotwrap.wide) .text { top: auto; }
+  .dieBadge { top: 30%; }
+  canvas.anim { top: 52px; height: calc(100% - 52px); }
+  .shotwrap:not(.wide) .shot { width: auto; height: 100%; }
+  .shotwrap:not(.wide) .shot img { height: 100%; width: auto; }
+  .shotwrap.wide { align-items: center; }
+}
+.animBtn { display: none; position: absolute; z-index: 6; right: 12px; bottom: 10px; background: rgba(0,0,0,.66); color: var(--ink); border: 1px solid rgba(246,244,248,.4); border-radius: 16px; padding: 7px 14px; font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; }
+.reduced .animBtn { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+  .ring { opacity: 1 !important; transform: none !important; }
+  .finger, .glabel { display: none; }
+}
+</style></head>
+<body><div class="deck" id="deck">
+<div class="top"><div class="prog" id="prog" aria-hidden="true"></div><div class="meta"><span id="sec"></span><span class="right"><span class="count" id="cnt"></span><button id="play" type="button" aria-pressed="false">Autoplay</button></span></div></div>
+<section class="slide " data-sec="Fractal Atlas 2.0 beta" data-dur="8" ><div class="art"><img class="full drift" src="../img/hook-nautilus.jpg" alt="A spiral of smaller spirals from the Mandelbrot set"><div class="shade"></div></div>
+  <div class="text"><h1>What is a fractal?</h1><p>A shape with detail at every scale, made by repeating one simple rule. A short guide in five parts: the idea, the kinds, the controls, things to try, and what is new in the 2.0 beta.</p></div></section>
+<section class="slide panel" data-sec="The idea" data-dur="20" data-anim="orbit"><div class="art"><canvas class="anim" id="orbitCanvas" role="img" aria-label="An orbit under z squared plus c: one start escapes after 8 steps, another loops forever"></canvas><button class="animBtn" type="button">Play animation</button></div>
+  <div class="text"><h2>Take a number. Repeat one rule.</h2><p>Start at 0. Square it, add <b>c</b>, and plot the new point. Repeat. If the points fly out past the circle, <b>c</b> escapes: it is <b>not in the set</b>. If they stay close forever, <b>c</b> is <b>in the set</b>.</p><div class="cap" id="orbitCap"></div></div></section>
+<section class="slide panel" data-sec="The idea" data-dur="13" data-anim="many"><div class="art"><canvas class="anim" id="manyCanvas" role="img" aria-label="The Mandelbrot set building up as each point is colored by the step where it escapes"></canvas><button class="animBtn" type="button">Play animation</button></div>
+  <div class="text"><h2>Now try every pixel.</h2><p>Each pixel is its own <b>c</b>. Its color shows the step where it escaped; the key below the picture matches steps to colors. Black: never escaped, so in the set.</p><div class="cap" id="manyCap"></div></div></section>
+<section class="slide panel" data-sec="The idea" data-dur="9" ><div class="art"><div class="two"><figure><img src="../img/mandelbrot.jpg" alt="The whole Mandelbrot set"><figcaption>Whole set</figcaption></figure><figure><img src="../img/z4.jpg" alt="A tiny copy of the whole set deep inside"><figcaption>1.8 trillion&times; deeper</figcaption></figure></div></div>
+  <div class="text"><h2>Zoom in. The shape comes back.</h2><p>The copy below is the whole set again. Ferns, coastlines and lungs branch like this too, over a limited range of sizes.</p></div></section>
+<section class="slide panel" data-sec="The kinds" data-dur="8" ><div class="art"><div class="grid" style="--cols:4"><figure><img style="--i:0" src="../img/t-mandelbrot.jpg" alt="" loading="lazy" decoding="async"><figcaption>Mandelbrot</figcaption></figure><figure><img style="--i:1" src="../img/t-multibrot3.jpg" alt="" loading="lazy" decoding="async"><figcaption>Multibrot&sup3;</figcaption></figure><figure><img style="--i:2" src="../img/t-burn-ship.jpg" alt="" loading="lazy" decoding="async"><figcaption>Burning Ship</figcaption></figure><figure><img style="--i:3" src="../img/t-tricorn.jpg" alt="" loading="lazy" decoding="async"><figcaption>Tricorn</figcaption></figure><figure><img style="--i:4" src="../img/t-celtic.jpg" alt="" loading="lazy" decoding="async"><figcaption>Celtic</figcaption></figure><figure><img style="--i:5" src="../img/t-phoenix.jpg" alt="" loading="lazy" decoding="async"><figcaption>Phoenix</figcaption></figure><figure><img style="--i:6" src="../img/t-spider.jpg" alt="" loading="lazy" decoding="async"><figcaption>Spider</figcaption></figure><figure><img style="--i:7" src="../img/t-magnet-i.jpg" alt="" loading="lazy" decoding="async"><figcaption>Magnet I</figcaption></figure><figure><img style="--i:8" src="../img/t-magnet-ii.jpg" alt="" loading="lazy" decoding="async"><figcaption>Magnet II</figcaption></figure><figure><img style="--i:9" src="../img/t-sine-plane.jpg" alt="" loading="lazy" decoding="async"><figcaption>Sine plane</figcaption></figure><figure><img style="--i:10" src="../img/t-sine-l-plane.jpg" alt="" loading="lazy" decoding="async"><figcaption>Sine L plane</figcaption></figure></div></div><div class="text"><h2>Mandelbrot family</h2><p>The same escape test with a different formula: a cube, a fold, a flip, a memory term, even a sine.</p></div></section>
+<section class="slide panel" data-sec="The kinds" data-dur="8" ><div class="art"><div class="grid" style="--cols:3"><figure><img style="--i:0" src="../img/t-julia-spiral.jpg" alt="" loading="lazy" decoding="async"><figcaption>Spiral</figcaption></figure><figure><img style="--i:1" src="../img/t-julia-rabbit.jpg" alt="" loading="lazy" decoding="async"><figcaption>Rabbit</figcaption></figure><figure><img style="--i:2" src="../img/t-julia-dragon.jpg" alt="" loading="lazy" decoding="async"><figcaption>Dragon</figcaption></figure><figure><img style="--i:3" src="../img/t-julia-phoenix.jpg" alt="" loading="lazy" decoding="async"><figcaption>Phoenix</figcaption></figure><figure><img style="--i:4" src="../img/t-sine-julia.jpg" alt="" loading="lazy" decoding="async"><figcaption>Sine Julia</figcaption></figure></div></div><div class="text"><h2>Julia sets</h2><p>Fix c, then let each pixel be the starting point. Every c makes a new Julia set.</p></div></section>
+<section class="slide panel" data-sec="The kinds" data-dur="8" ><div class="art"><div class="grid" style="--cols:3"><figure><img style="--i:0" src="../img/t-newton-z3.jpg" alt="" loading="lazy" decoding="async"><figcaption>Newton z&sup3;</figcaption></figure><figure><img style="--i:1" src="../img/t-nova.jpg" alt="" loading="lazy" decoding="async"><figcaption>Nova</figcaption></figure><figure><img style="--i:2" src="../img/t-apollonian.jpg" alt="" loading="lazy" decoding="async"><figcaption>Apollonian</figcaption></figure><figure><img style="--i:3" src="../img/t-carpet.jpg" alt="" loading="lazy" decoding="async"><figcaption>Carpet</figcaption></figure><figure><img style="--i:4" src="../img/t-gasket.jpg" alt="" loading="lazy" decoding="async"><figcaption>Gasket</figcaption></figure></div></div><div class="text"><h2>More to zoom into</h2><p>Newton and Nova send each pixel racing to a root; color shows which. The other three are exact patterns.</p></div></section>
+<section class="slide panel" data-sec="The kinds" data-dur="8" ><div class="art"><div class="grid" style="--cols:4"><figure><img style="--i:0" src="../img/t-koch.jpg" alt="" loading="lazy" decoding="async"><figcaption>Koch snowflake</figcaption></figure><figure><img style="--i:1" src="../img/t-tree.jpg" alt="" loading="lazy" decoding="async"><figcaption>Pythagoras tree</figcaption></figure><figure><img style="--i:2" src="../img/t-hexaflake.jpg" alt="" loading="lazy" decoding="async"><figcaption>Hexaflake</figcaption></figure><figure><img style="--i:3" src="../img/t-dragon.jpg" alt="" loading="lazy" decoding="async"><figcaption>Dragon curve</figcaption></figure><figure><img style="--i:4" src="../img/t-hilbert.jpg" alt="" loading="lazy" decoding="async"><figcaption>Hilbert curve</figcaption></figure><figure><img style="--i:5" src="../img/t-gosper.jpg" alt="" loading="lazy" decoding="async"><figcaption>Gosper curve</figcaption></figure><figure><img style="--i:6" src="../img/t-arrowhead.jpg" alt="" loading="lazy" decoding="async"><figcaption>Sierpinski arrowhead</figcaption></figure><figure><img style="--i:7" src="../img/t-penrose.jpg" alt="" loading="lazy" decoding="async"><figcaption>Penrose tiling</figcaption></figure></div></div><div class="text"><h2>Build level by level</h2><p>Start with a simple shape, apply one rule again and again. Play adds a level at a time.</p></div></section>
+<section class="slide panel" data-sec="The kinds" data-dur="8" ><div class="art"><div class="grid" style="--cols:3"><figure><img style="--i:0" src="../img/t-fern.jpg" alt="" loading="lazy" decoding="async"><figcaption>Barnsley fern</figcaption></figure><figure><img style="--i:1" src="../img/t-pentagon.jpg" alt="" loading="lazy" decoding="async"><figcaption>Sierpinski pentagon</figcaption></figure><figure><img style="--i:2" src="../img/t-sierpinski.jpg" alt="" loading="lazy" decoding="async"><figcaption>Sierpinski triangle</figcaption></figure><figure><img style="--i:3" src="../img/t-levy.jpg" alt="" loading="lazy" decoding="async"><figcaption>L&eacute;vy C curve</figcaption></figure><figure><img style="--i:4" src="../img/t-vicsek.jpg" alt="" loading="lazy" decoding="async"><figcaption>Vicsek fractal</figcaption></figure><figure><img style="--i:5" src="../img/t-corners.jpg" alt="" loading="lazy" decoding="async"><figcaption>Corner rules</figcaption></figure></div></div><div class="text"><h2>Chaos games</h2><p>Dots jump by a random rule. Thousands of jumps draw the shape.</p></div></section>
+<section class="slide panel" data-sec="The controls" data-dur="10" ><div class="art"><img class="full" src="../img/ui-main.jpg" alt="A Mandelbrot spiral on the phone">
+    <div class="gesture g1"><div class="finger a"></div><div class="finger b"></div></div><div class="gesture g2"><div class="finger a"></div></div><div class="gesture g3"><div class="finger a"></div><div class="finger b"></div></div>
+    <div class="glabel l1">Pinch: zoom</div><div class="glabel l2">Drag: move</div><div class="glabel l3">Twist: turn</div></div>
+  <div class="text"><h2>Three gestures</h2><p>Pinch to zoom. Drag to move. Twist two fingers to turn. The controls fade while you explore; touch to bring them back.</p></div></section>
+<section class="slide panel" data-sec="The controls" data-dur="11" ><div class="art"><div class="shotwrap wide"><div class="shot"><img src="../img/toolbar-a.jpg" alt="The left half of the toolbar"><div class="ring " style="--i:0;left:2.083333333333333%;top:45.07%;width:17.7734375%;height:48.59%"><i>1</i></div><div class="ring " style="--i:1;left:20.2734375%;top:45.07%;width:17.779947916666668%;height:48.59%"><i>2</i></div><div class="ring " style="--i:2;left:38.470052083333336%;top:45.07%;width:17.7734375%;height:48.59%"><i>3</i></div><div class="ring " style="--i:3;left:56.66015625000001%;top:45.07%;width:17.779947916666668%;height:48.59%"><i>4</i></div><div class="ring " style="--i:4;left:74.85677083333333%;top:45.07%;width:17.7734375%;height:48.59%"><i>5</i></div></div></div></div>
+  <div class="text"><h2>The toolbar, 1 of 2</h2><div class="legend"><div><i>1</i><span><b>Fractals</b> pick a fractal, or open Places</span></div><div><i>2</i><span><b>Colors</b> Looks and palettes</span></div><div><i>3</i><span><b>Info</b> where you are, how deep</span></div><div><i>4</i><span><b>Dual</b> the Julia set of the center point</span></div><div><i>5</i><span><b>Box zoom</b> drag a box to zoom to it</span></div></div></div></section>
+<section class="slide panel" data-sec="The controls" data-dur="11" ><div class="art"><div class="shotwrap wide"><div class="shot"><img src="../img/toolbar-b.jpg" alt="The right half of the toolbar and the detail slider"><div class="ring " style="--i:0;left:24.604430379746837%;top:45.07%;width:18.005010548523206%;height:48.59%"><i>6</i></div><div class="ring " style="--i:1;left:43.03138185654009%;top:45.07%;width:18.005010548523206%;height:48.59%"><i>7</i></div><div class="ring " style="--i:2;left:61.458333333333336%;top:45.07%;width:18.005010548523206%;height:48.59%"><i>8</i></div><div class="ring " style="--i:3;left:79.88528481012658%;top:45.07%;width:18.005010548523206%;height:48.59%"><i>9</i></div><div class="ring dot" style="--i:4;left:77.63713080168776%;top:8.1%;width:17.72151898734177%;height:35.92%"><i>10</i></div></div></div></div>
+  <div class="text"><h2>The toolbar, 2 of 2</h2><div class="legend"><div><i>6</i><span><b>Surprise me</b> fly to a random named place</span></div><div><i>7</i><span><b>Back</b> undo your last move</span></div><div><i>8</i><span><b>Share</b> save an image or copy a link to this view</span></div><div><i>9</i><span><b>Whole shape</b> fit it all back in view</span></div><div><i>10</i><span><b>Detail</b> more steps for sharper edges, slower draws</span></div></div></div></section>
+<section class="slide " data-sec="Things to try" data-dur="8" ><div class="art"><img class="full drift " src="../img/look-default.jpg" alt=""><div class="shade"></div></div><div class="text"><h2>Visit Seahorse Valley</h2><p>Tap Fractals, open the Places row, and tap Seahorse Valley under Mandelbrot. You land billions of times deep.</p></div></section>
+<section class="slide panel" data-sec="Things to try" data-dur="8" ><div class="art"><div class="looks4"><figure><img src="../img/look-relief.jpg" alt=""><figcaption>Relief</figcaption></figure><figure><img src="../img/look-halo.jpg" alt=""><figcaption>Halo</figcaption></figure><figure><img src="../img/look-paper-cut.jpg" alt=""><figcaption>Paper cut</figcaption></figure><figure><img src="../img/look-stripes.jpg" alt=""><figcaption>Stripes</figcaption></figure></div></div>
+  <div class="text"><h2>Change the light</h2><p>Tap Colors, then pick a Look or a palette. Same place, new light.</p></div></section>
+<section class="slide " data-sec="Things to try" data-dur="8" ><div class="art"><img class="full drift" src="../img/hook-sunburst.jpg" alt=""><div class="dieBadge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><g fill="currentColor" stroke="none"><circle cx="8.6" cy="8.6" r="1.35"/><circle cx="15.4" cy="8.6" r="1.35"/><circle cx="12" cy="12" r="1.35"/><circle cx="8.6" cy="15.4" r="1.35"/><circle cx="15.4" cy="15.4" r="1.35"/></g></svg></div><div class="shade"></div></div>
+  <div class="text"><h2>Roll the die</h2><p>Surprise me flies to one of the named places. Keep rolling.</p></div></section>
+<section class="slide panel" data-sec="Things to try" data-dur="14" data-anim="julia"><div class="art"><canvas class="anim" id="juliaCanvas" role="img" aria-label="Dual view: as the point c moves around the edge of the Mandelbrot set, the Julia set of c below changes shape"></canvas><button class="animBtn" type="button">Play animation</button></div>
+  <div class="text"><h2>Meet the Julia set</h2><p>On the Mandelbrot, tap Dual. The lower picture is the Julia set of the point at the center. Drag, and watch it change.</p><div class="cap" id="juliaCap"></div></div></section>
+<section class="slide " data-sec="Things to try" data-dur="8" ><div class="art"><img class="full drift " src="../img/place-pole-star.jpg" alt=""><div class="shade"></div></div><div class="text"><h2>Find three colors</h2><p>Open Places and tap Pole Star under Newton z&sup3;, then pick the Spectrum palette in Colors. Three roots, three colors, meeting at a star.</p></div></section>
+<section class="slide " data-sec="Things to try" data-dur="8" ><div class="art"><img class="full drift " src="../img/dragon.jpg" alt=""><div class="shade"></div></div><div class="text"><h2>Fold a dragon</h2><p>Pick Dragon curve and tap Play. It grows one fold at a time.</p></div></section>
+<section class="slide panel" data-sec="New in 2.0" data-dur="10" ><div class="art"><img class="full fit" src="img/b-dive-panel.jpg" alt="The Dive video screen: a start view, an end view, a pace, a shape and a size, with the length of the video and the time it will take"></div>
+  <div class="text"><h2>Make a video of a dive</h2><p>Tap Share, then Dive video. Pick two views and a pace. The app tells you how long the video will be and roughly how long it takes to make. Videos now come out about twice as fast.</p></div></section>
+<section class="slide panel" data-sec="New in 2.0" data-dur="9" ><div class="art"><div class="looks4"><figure><img src="img/b-pal-0.jpg" alt="Seahorse Minibrot, first palette position"><figcaption>Frame 1</figcaption></figure><figure><img src="img/b-pal-1.jpg" alt="The same view with the palette moved on"><figcaption>Frame 2</figcaption></figure><figure><img src="img/b-pal-2.jpg" alt="The same view with the palette moved further"><figcaption>Frame 3</figcaption></figure><figure><img src="img/b-pal-3.jpg" alt="The same view with the palette moved further still"><figcaption>Frame 4</figcaption></figure></div></div>
+  <div class="text"><h2>Colors that move</h2><p>On the Color sheet, start the palette animation and the colors flow through the picture. Make a dive video while it plays, and the colors cycle in the video too.</p></div></section>
+<section class="slide " data-sec="New in 2.0" data-dur="9" ><div class="art"><img class="full drift" src="img/b-ambient.jpg" alt="Ambient Mode running, with its small control bar at the top"><div class="shade"></div></div>
+  <div class="text"><h2>Lean back</h2><p>Ambient Mode is a slow, hands-free tour of the places on the fractal you are on. Connect to an Apple TV or another AirPlay display and the TV shows a clean, full-screen picture while your phone stays the controller.</p></div></section>
+<section class="slide panel" data-sec="New in 2.0" data-dur="10" ><div class="art"><div class="grid" style="--cols:3"><figure><img style="--i:0" src="img/bt-spiral-vortex.jpg" alt="" loading="lazy" decoding="async"><figcaption>Spiral Vortex</figcaption></figure><figure><img style="--i:1" src="img/bt-antenna.jpg" alt="" loading="lazy" decoding="async"><figcaption>Antenna Starburst</figcaption></figure><figure><img style="--i:2" src="img/bt-fourway.jpg" alt="" loading="lazy" decoding="async"><figcaption>Four-Way Island</figcaption></figure><figure><img style="--i:3" src="img/bt-celtic.jpg" alt="" loading="lazy" decoding="async"><figcaption>Celtic Snowflake</figcaption></figure><figure><img style="--i:4" src="img/bt-nova.jpg" alt="" loading="lazy" decoding="async"><figcaption>Nova Chain</figcaption></figure><figure><img style="--i:5" src="img/bt-twinlace.jpg" alt="" loading="lazy" decoding="async"><figcaption>Twin Lace</figcaption></figure></div></div>
+  <div class="text"><h2>13 new places</h2><p>From Lightning Minibrot to Dragon Spirals. Flights to very deep places, such as Hidden Dragon, are smoother, and landing no longer flashes black.</p></div></section>
+<section class="slide panel" data-sec="New in 2.0" data-dur="10" ><div class="art"><div class="looks4"><figure><img src="img/b-s-orbs.jpg" alt="Orbs at a deep place"><figcaption>Orbs</figcaption></figure><figure><img src="img/b-s-rays.jpg" alt="Rays at a deep place"><figcaption>Rays</figcaption></figure><figure><img src="img/b-s-halo.jpg" alt="Halo around a minibrot"><figcaption>Halo</figcaption></figure><figure><img src="img/b-s-metal.jpg" alt="Metal on a Newton fractal"><figcaption>Metal</figcaption></figure></div></div>
+  <div class="text"><h2>Sharper, deeper, steadier</h2><p>Orbs and Rays keep their detail at extreme depth. Halo glows steadily inside the bulbs, and Newton keeps your color style all the way down. Paper cut, Contours and Ink look smoother as you pan.</p></div></section>
+<section class="slide " data-sec="New in 2.0" data-dur="14" ><div class="art"><img class="full drift" style="filter:brightness(.5)" src="../img/hook-sunburst.jpg" alt=""><div class="shade"></div></div>
+  <div class="text"><h2>Please try</h2><div class="legend"><div><i>1</i><span>Start the palette animation, then make a dive video. Do the colors cycle?</span></div><div><i>2</i><span>Make a 4K dive video. Close the app midway, then reopen it: it should offer to finish.</span></div><div><i>3</i><span>When the share sheet appears, swipe it away, then tap Save video.</span></div><div><i>4</i><span>Fly to Hidden Dragon or Dragon's Heart. Is it smooth, with no black flash?</span></div><div><i>5</i><span>Pick Rays or Orbs and fly to Mini Mandelbrot.</span></div><div><i>6</i><span>Visit a few new places, and search Places for "hid".</span></div></div><p>All Plus features are unlocked in this beta. A screenshot and the place you were at help a lot.</p></div></section>
+<section class="slide " data-sec="Fractal Atlas 2.0 beta" data-dur="0" ><div class="art"><img class="full" src="../img/hook-butterfly.jpg" alt=""><div class="shade"></div></div>
+  <div class="text end"><h2>Go and explore.</h2><p>Fractal Atlas 2.0, in beta on TestFlight.</p>
+  <div class="cta"><button class="sec" id="replay" type="button">Start over</button></div></div></section>
+<div class="hint">Tap the right side to go on, the left side to go back.</div>
+</div><script>(() => {
+  const deck = document.getElementById("deck");
+  const slides = [...document.querySelectorAll(".slide")];
+  const last = slides.length - 1;
+  const q = new URLSearchParams(location.search);
+  const manual = q.get("manual") === "1";
+  let idx = -1, auto = q.get("auto") === "1", timer = null, t0 = 0;
+  const progEl = document.getElementById("prog"), secEl = document.getElementById("sec"), cntEl = document.getElementById("cnt"), playBtn = document.getElementById("play");
+  // One progress segment per run of slides in the same part; each fill shows its slice of one escape ramp.
+  const runs = [];
+  slides.forEach((s, i) => {
+    const sec = s.dataset.sec || "", r = runs[runs.length - 1];
+    if (r && r.sec === sec) r.n++; else runs.push({ sec, start: i, n: 1 });
+  });
+  runs.forEach((r) => { const sp = document.createElement("span"); sp.style.setProperty("--n", r.n); r.fill = document.createElement("b"); sp.append(r.fill); progEl.append(sp); r.el = sp; });
+  const layoutProg = () => {
+    const box = progEl.getBoundingClientRect();
+    runs.forEach((r) => { r.fill.style.setProperty("--bar-w", box.width + "px"); r.fill.style.setProperty("--off", (r.el.getBoundingClientRect().left - box.left) + "px"); });
+  };
+  layoutProg(); addEventListener("resize", layoutProg);
+  const runOf = (n) => runs.find((r) => n >= r.start && n < r.start + r.n);
+
+  // ---------- Mandelbrot helpers (the explainer animations only; the app's pictures are real renders) ----------
+  const STOPS = [[0, 0, 4], [40, 11, 84], [101, 21, 110], [159, 42, 99], [212, 72, 66], [245, 125, 21], [250, 193, 39], [252, 255, 164]];
+  const pal = (u) => { // u in 0..1, like the app's Inferno: fast escape dark, slow escape bright
+    u = Math.max(0, Math.min(1, u)) * (STOPS.length - 1);
+    const i = Math.min(STOPS.length - 2, Math.floor(u)), f = u - i, a = STOPS[i], b = STOPS[i + 1];
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+  };
+  const colorOf = (n) => pal(n / 22);
+  const escapeCounts = (res, re0, re1, im0, im1, maxN) => { // steps until |z| > 2 (0: never within maxN)
+    const out = new Uint8Array(res * res);
+    for (let j = 0; j < res; j++) for (let i = 0; i < res; i++) {
+      const a = re0 + (re1 - re0) * (i + .5) / res, b = im1 - (im1 - im0) * (j + .5) / res;
+      let x = 0, y = 0, n = 0;
+      for (let k = 1; k <= maxN; k++) { const t = x * x - y * y + a; y = 2 * x * y + b; x = t; if (x * x + y * y > 4) { n = k; break; } }
+      out[j * res + i] = n;
+    }
+    return out;
+  };
+  const MAXN = 60;
+  const RES = 150;
+  let manyCounts = null, planeCounts = null;
+  const off = document.createElement("canvas"); off.width = off.height = RES;
+  const offc = off.getContext("2d");
+  const fmt = (x, y) => `${x < 0 ? "−" : ""}${Math.abs(x).toFixed(2)} ${y < 0 ? "−" : "+"} ${Math.abs(y).toFixed(2)}i`;
+
+  function sizeCanvas(c) {
+    const r = c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    const w = Math.max(2, Math.round(r.width * dpr)), h = Math.max(2, Math.round(r.height * dpr));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    return [c.getContext("2d"), w, h, dpr];
+  }
+  const capSet = (id, s) => { const e = document.getElementById(id); if (e && e.textContent !== s) e.textContent = s; };
+  const ease = (x) => x * x * (3 - 2 * x);
+
+  // ---------- Animation 1: one orbit at a time ----------
+  const C1 = [-0.4, 0.7], C2 = [-0.123, 0.745];
+  const orbit = (c, n) => { const o = [[0, 0]]; let x = 0, y = 0; for (let k = 1; k <= n; k++) { const t = x * x - y * y + c[0]; y = 2 * x * y + c[1]; x = t; o.push([x, y]); } return o; };
+  const O1 = orbit(C1, 8), O2 = orbit(C2, 15);
+  // Example points for the end of the orbit slide, with their escape steps (0: never escapes; checked to 60 steps).
+  const escAt = (a, b) => { let x = 0, y = 0; for (let n = 1; n <= MAXN; n++) { const t = x * x - y * y + a; y = 2 * x * y + b; x = t; if (x * x + y * y > 4) return n; } return 0; };
+  const SAMPLES = [[1.2, 0.6], [0.6, 0.9], [0.5, 0.5], [-1.3, -0.3], [-0.1, -1.0], [-0.75, 0.3], [0.3, -0.6], [-0.6, -0.45], [-0.1, -0.25]].map((c) => [c, escAt(...c)]);
+  const A0 = 0.9, AS = 0.8, B0 = A0 + 8 * AS + 1.8, BS = 0.32, C0 = B0 + 15 * BS + 1.4;
+  const ORBIT_LEN = C0 + 5.5;
+
+  function drawOrbit(t) {
+    const cv = document.getElementById("orbitCanvas"); if (!cv) return;
+    const [g, w, h] = sizeCanvas(cv);
+    const u = Math.min(w, h) / 4.7, cx = w / 2, cy = h / 2;
+    const P = (x, y) => [cx + x * u, cy - y * u];
+    g.clearRect(0, 0, w, h); g.fillStyle = "#070912"; g.fillRect(0, 0, w, h);
+    if (!planeCounts) planeCounts = escapeCounts(RES, -2.7, 2.7, -2.7, 2.7, MAXN);
+    // the finished set fades in over the plane at the end
+    const fa = t > C0 ? ease(Math.min(1, (t - C0) / 1.4)) : 0;
+    if (fa > 0) {
+      const im = offc.createImageData(RES, RES);
+      for (let i = 0; i < planeCounts.length; i++) { const n = planeCounts[i], c = n ? colorOf(n) : [0, 0, 0]; im.data[i * 4] = c[0]; im.data[i * 4 + 1] = c[1]; im.data[i * 4 + 2] = c[2]; im.data[i * 4 + 3] = 255; }
+      offc.putImageData(im, 0, 0);
+      g.globalAlpha = fa * 0.95; g.imageSmoothingEnabled = true;
+      const s = 5.4 * u; g.drawImage(off, cx - s / 2, cy - s / 2, s, s); g.globalAlpha = 1;
+    }
+    // axes and the escape circle (radius 2)
+    g.lineWidth = 1; g.strokeStyle = "rgba(255,255,255,.16)";
+    for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(...P(k, -2.7)); g.lineTo(...P(k, 2.7)); g.stroke(); g.beginPath(); g.moveTo(...P(-2.7, k)); g.lineTo(...P(2.7, k)); g.stroke(); }
+    g.strokeStyle = "rgba(255,255,255,.55)"; g.beginPath(); g.moveTo(...P(-2.7, 0)); g.lineTo(...P(2.7, 0)); g.stroke(); g.beginPath(); g.moveTo(...P(0, -2.7)); g.lineTo(...P(0, 2.7)); g.stroke();
+    g.setLineDash([6, 6]); g.strokeStyle = "rgba(255,255,255,.5)"; g.beginPath(); g.arc(cx, cy, 2 * u, 0, 7); g.stroke(); g.setLineDash([]);
+    g.fillStyle = "rgba(255,255,255,.7)"; g.font = `${Math.round(12 * (w / 400))}px -apple-system, sans-serif`; g.textAlign = "left";
+    g.fillText("radius 2: past here it never returns", cx - 2 * u + 6, cy - 2 * u - 8 + 4 * 0);
+
+    const draw = (O, steps, step0, stepLen, col, last) => {
+      // steps visible (fractional), segments drawn up to the current progress
+      const kf = Math.max(0, (t - step0) / stepLen);
+      const full = Math.min(steps, Math.floor(kf)), part = full >= steps ? 0 : kf - full;
+      g.lineWidth = Math.max(2, w / 170); g.strokeStyle = col; g.lineJoin = "round";
+      g.beginPath(); g.moveTo(...P(...O[0]));
+      for (let k = 1; k <= full; k++) g.lineTo(...P(...O[k]));
+      if (part > 0 && full < steps) { const a = O[full], b = O[full + 1], e = ease(Math.min(1, part * 1.6)); g.lineTo(...P(a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e)); }
+      g.stroke();
+      for (let k = 0; k <= full; k++) {
+        const [px, py] = P(...O[k]), isLast = k === full && full >= steps;
+        g.beginPath(); g.arc(px, py, (isLast ? 9 : 5.5) * (w / 400), 0, 7);
+        g.fillStyle = isLast ? last : "#fff"; g.fill();
+        if (isLast) { g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(); }
+        if (k > 0 && O === O1) { g.fillStyle = "#fff"; g.font = `bold ${Math.round(13 * (w / 400))}px -apple-system, sans-serif`; g.textAlign = "left"; g.fillText(String(k), px + 9 * (w / 400), py - 8 * (w / 400)); }
+      }
+      return full;
+    };
+    let cap = "";
+    if (t < B0 - 0.2) {
+      // c1 marker
+      const [mx, my] = P(...C1); g.strokeStyle = "#7dd3fc"; g.lineWidth = 2; g.beginPath(); g.arc(mx, my, 10 * (w / 400), 0, 7); g.stroke();
+      g.fillStyle = "#7dd3fc"; g.font = `bold ${Math.round(15 * (w / 400))}px -apple-system, sans-serif`; g.fillText("c", mx - 24 * (w / 400), my - 12 * (w / 400));
+      const k = Math.min(8, Math.max(0, Math.floor((t - A0) / AS)));
+      const full = draw(O1, 8, A0, AS, "#7dd3fc", `rgb(${colorOf(8).map(Math.round)})`);
+      if (t < A0) cap = `c = ${fmt(...C1)}   start: z = 0`;
+      else if (full < 8) cap = `step ${full}:  z = ${fmt(...O1[full])}`;
+      else cap = `Escaped after 8 steps: not in the set. It gets the color for 8.`;
+    } else if (t < C0) {
+      const [mx, my] = P(...C2); g.strokeStyle = "#86efac"; g.lineWidth = 2; g.beginPath(); g.arc(mx, my, 10 * (w / 400), 0, 7); g.stroke();
+      g.fillStyle = "#86efac"; g.font = `bold ${Math.round(15 * (w / 400))}px -apple-system, sans-serif`; g.fillText("c", mx - 24 * (w / 400), my - 12 * (w / 400));
+      const full = draw(O2, 15, B0, BS, "#86efac", "#000");
+      cap = t < B0 ? `c = ${fmt(...C2)}` : full < 15 ? `step ${full}:  z = ${fmt(...O2[full])}` : "Never escapes, it just loops: in the set. Black.";
+    } else {
+      // both c values on the finished picture
+      for (const [c, col, lab] of [[C1, "#7dd3fc", "escapes"], [C2, "#86efac", "stays"]]) {
+        const [mx, my] = P(...c); g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.arc(mx, my, 11 * (w / 400), 0, 7); g.stroke();
+      }
+      // more examples: each c is a dot in the color of the step it escaped at, labeled with that step
+      const k = w / 400;
+      SAMPLES.forEach(([c, n], i) => {
+        const a = ease(Math.max(0, Math.min(1, (t - C0 - 0.5 - i * 0.28) / 0.3))); if (!a) return;
+        const [sx, sy] = P(...c); g.globalAlpha = a;
+        g.beginPath(); g.arc(sx, sy, 8 * k, 0, 7); g.fillStyle = n ? `rgb(${colorOf(n).map(Math.round)})` : "#000"; g.fill();
+        g.strokeStyle = "#fff"; g.lineWidth = 2 * k; g.stroke();
+        g.font = `bold ${Math.round(14 * k)}px -apple-system, sans-serif`; g.textAlign = "left";
+        g.lineWidth = 3 * k; g.strokeStyle = "rgba(0,0,0,.85)"; const lab = n ? String(n) : "in";
+        g.strokeText(lab, sx + 11 * k, sy + 5 * k); g.fillStyle = "#fff"; g.fillText(lab, sx + 11 * k, sy + 5 * k);
+        g.globalAlpha = 1;
+      });
+      // legend, bottom left: the two markers are color-coded
+      const fs = Math.round(13 * k);
+      g.font = `bold ${fs}px -apple-system, sans-serif`; g.textAlign = "left";
+      [["#7dd3fc", "−0.4 + 0.7i: escapes at step 8, not in the set"], ["#86efac", "−0.12 + 0.74i: never escapes, in the set"]].forEach(([col, lab], i) => {
+        const ly = h - (34 - i * 22) * k;
+        g.beginPath(); g.arc(14 * k, ly - fs * 0.35, 6 * k, 0, 7); g.fillStyle = col; g.fill();
+        g.fillStyle = "#fff"; g.fillText(lab, 26 * k, ly);
+      });
+      cap = "Each dot is one c. Its number is the step it escaped at, and its color comes from that number.";
+    }
+    capSet("orbitCap", cap);
+  }
+
+  // ---------- Animation 2: every pixel at once, band by band ----------
+  const M0 = 0.8, MS = 0.15, M_END = M0 + MAXN * MS, MANY_LEN = M_END + 4.2;
+  function drawMany(t) {
+    const cv = document.getElementById("manyCanvas"); if (!cv) return;
+    const [g, w, h] = sizeCanvas(cv);
+    if (!manyCounts) manyCounts = escapeCounts(RES, -2.2, 0.8, -1.5, 1.5, MAXN);
+    const N = Math.max(0, Math.min(MAXN, Math.floor((t - M0) / MS) + 1));
+    const settle = t > M_END ? ease(Math.min(1, (t - M_END) / 0.8)) : 0; // never-escaped points turn black
+    const im = offc.createImageData(RES, RES);
+    for (let i = 0; i < manyCounts.length; i++) {
+      const n = manyCounts[i]; let c;
+      if (n && n <= N) c = colorOf(n);
+      else { const gry = [34, 40, 58], blk = [0, 0, 0]; c = [gry[0] + (blk[0] - gry[0]) * settle, gry[1] + (blk[1] - gry[1]) * settle, gry[2] + (blk[2] - gry[2]) * settle]; }
+      im.data[i * 4] = c[0]; im.data[i * 4 + 1] = c[1]; im.data[i * 4 + 2] = c[2]; im.data[i * 4 + 3] = 255;
+    }
+    offc.putImageData(im, 0, 0);
+    g.fillStyle = "#070912"; g.fillRect(0, 0, w, h);
+    g.imageSmoothingEnabled = false;
+    const s = Math.min(w, h) - 14 * (w / 400); g.drawImage(off, (w - s) / 2, (h - s) / 2, s, s);
+    // step counter inside the picture, top-left
+    g.fillStyle = "rgba(0,0,0,.55)"; const bw = 150 * (w / 400), bh = 38 * (w / 400); g.fillRect((w - s) / 2 + 8, (h - s) / 2 + 8, bw, bh);
+    g.fillStyle = "#fff"; g.font = `bold ${Math.round(22 * (w / 400))}px -apple-system, sans-serif`; g.textAlign = "left";
+    g.fillText(`step ${N}`, (w - s) / 2 + 8 + 12 * (w / 400), (h - s) / 2 + 8 + 27 * (w / 400));
+    // color key along the bottom of the picture: each swatch appears once its step has been reached
+    {
+      const k = w / 400, x0 = (w - s) / 2, yb = (h + s) / 2, kh = 44 * k, KEY = [1, 2, 3, 4, 6, 8, 12, 20, 0];
+      g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(x0, yb - kh, s, kh);
+      const sw = (s - 20 * k) / KEY.length;
+      g.font = `bold ${Math.round(11 * k)}px -apple-system, sans-serif`; g.textAlign = "center";
+      KEY.forEach((n, i) => {
+        const shown = n ? n <= N : settle > 0.5, cx = x0 + 10 * k + sw * (i + 0.5);
+        g.globalAlpha = shown ? 1 : 0.18;
+        g.fillStyle = n ? `rgb(${colorOf(n).map(Math.round)})` : "#000"; g.fillRect(cx - sw * 0.38, yb - kh + 7 * k, sw * 0.76, 16 * k);
+        g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 1; g.strokeRect(cx - sw * 0.38, yb - kh + 7 * k, sw * 0.76, 16 * k);
+        g.fillStyle = "#fff"; g.fillText(n ? (n === 20 ? "20+" : String(n)) : "never", cx, yb - 8 * k);
+        g.globalAlpha = 1;
+      });
+    }
+    capSet("manyCap", t < M0 ? "Same test, every pixel as c" : t < M_END ? `Colored by the step it escaped at` : "Black: never escaped.");
+  }
+
+  // ---------- Animation 3: Dual view, the Julia set of a moving c ----------
+  // c glides through points just inside the edge of the set (a closed loop), lingering at each one, with one trip
+  // outside (0.42 - 0.12i) where the Julia set breaks into dust. Each point was checked: in the set or not.
+  const JPATH = [[0.24, 0], [0.2858, 0.0151], [0.3658, 0.146], [0.3195, 0.4028], [0.0393, 0.6167], [-0.123, 0.745],
+    [-0.381, 0.578], [-0.6925, 0.2322], [-1.25, 0], [-0.6925, -0.2322], [-0.123, -0.745], [0.3195, -0.4028], [0.42, -0.12]];
+  const JSEG = 2.4, JULIA_LEN = JPATH.length * JSEG, JMAX = 90;
+  const cAt = (t) => {
+    const n = JPATH.length, s = ((t / JSEG) % n + n) % n, i = Math.floor(s), f = ease(s - i);
+    const p = (k) => JPATH[(i + k + n) % n];
+    const cr = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (-a + 3 * b - 3 * c + d) * f * f * f);
+    const [p0, p1, p2, p3] = [p(-1), p(0), p(1), p(2)];
+    return [cr(p0[0], p1[0], p2[0], p3[0]), cr(p0[1], p1[1], p2[1], p3[1])];
+  };
+  // Smooth escape count of z -> z^2 + c from (x, y); -1 if it never escapes within maxN.
+  const smoothN = (x, y, a, b, maxN) => {
+    for (let k = 0; k < maxN; k++) {
+      const t = x * x - y * y + a; y = 2 * x * y + b; x = t;
+      const r2 = x * x + y * y;
+      if (r2 > 256) return k + 1 - Math.log(0.5 * Math.log(r2)) / Math.LN2;
+    }
+    return -1;
+  };
+  const shade = (nu, scale) => (nu < 0 ? [0, 0, 0] : pal(Math.sqrt(Math.max(0, nu) / scale)));
+  const jOff = document.createElement("canvas"), jOffc = jOff.getContext("2d");
+  const mOff = document.createElement("canvas"), mOffc = mOff.getContext("2d");
+  let mKey = "", mView = null;
+  function drawJulia(t) {
+    const cv = document.getElementById("juliaCanvas"); if (!cv) return;
+    const [g, w, h] = sizeCanvas(cv);
+    const k = w / 400, gap = Math.max(2, Math.round(2 * k)), hh = Math.floor((h - gap) / 2);
+    // offscreen buffers at about a third of the canvas size, smoothed when drawn
+    const RW = Math.max(120, Math.min(300, Math.round(w / 2.4))), RH = Math.max(60, Math.round(RW * hh / w));
+    // top: the Mandelbrot set, drawn once per size
+    const key = `${RW}x${RH}`;
+    if (key !== mKey) {
+      mKey = key; mOff.width = RW; mOff.height = RH;
+      const ratio = RH / RW, span = Math.max(3.1, 2.2 / ratio), cx0 = -0.6;
+      mView = { re0: cx0 - span / 2, span, im0: span * ratio / 2 };
+      const im = mOffc.createImageData(RW, RH);
+      for (let j = 0; j < RH; j++) for (let i = 0; i < RW; i++) {
+        const a = mView.re0 + span * (i + 0.5) / RW, b = mView.im0 - span * (j + 0.5) / RW;
+        const c = shade(smoothN(0, 0, a, b, 160), 40), o = (j * RW + i) * 4;
+        im.data[o] = c[0]; im.data[o + 1] = c[1]; im.data[o + 2] = c[2]; im.data[o + 3] = 255;
+      }
+      mOffc.putImageData(im, 0, 0);
+      jOff.width = RW; jOff.height = RH;
+    }
+    const [ca, cb] = cAt(t);
+    // bottom: the Julia set of c, every frame
+    const jim = jOffc.createImageData(RW, RH), js = Math.max(3.3 / RW, 2.5 / RH);
+    for (let j = 0; j < RH; j++) for (let i = 0; i < RW; i++) {
+      const x = (i + 0.5 - RW / 2) * js, y = (RH / 2 - j - 0.5) * js;
+      const c = shade(smoothN(x, y, ca, cb, JMAX), 30), o = (j * RW + i) * 4;
+      jim.data[o] = c[0]; jim.data[o + 1] = c[1]; jim.data[o + 2] = c[2]; jim.data[o + 3] = 255;
+    }
+    jOffc.putImageData(jim, 0, 0);
+    g.fillStyle = "#05060b"; g.fillRect(0, 0, w, h);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    g.drawImage(mOff, 0, 0, w, hh);
+    g.drawImage(jOff, 0, hh + gap, w, h - hh - gap);
+    // c on the Mandelbrot: a ring with a crosshair, like the app's center mark
+    const px = (ca - mView.re0) / mView.span * w, py = (mView.im0 - cb) / mView.span * w * (hh / (w * RH / RW));
+    g.strokeStyle = "#fff"; g.lineWidth = 2 * k;
+    g.beginPath(); g.arc(px, py, 9 * k, 0, 7); g.stroke();
+    g.beginPath(); g.moveTo(px - 15 * k, py); g.lineTo(px - 5 * k, py); g.moveTo(px + 5 * k, py); g.lineTo(px + 15 * k, py);
+    g.moveTo(px, py - 15 * k); g.lineTo(px, py - 5 * k); g.moveTo(px, py + 5 * k); g.lineTo(px, py + 15 * k); g.stroke();
+    // labels
+    const fs = Math.round(12 * k); g.font = `600 ${fs}px -apple-system, sans-serif`; g.textAlign = "left";
+    const tag = (s, x, y) => { const tw = g.measureText(s).width; g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(x - 6 * k, y - fs - 4 * k, tw + 12 * k, fs + 10 * k); g.fillStyle = "#fff"; g.fillText(s, x, y); };
+    tag("Mandelbrot: choose c", 10 * k, 10 * k + fs);
+    tag(`Julia set of c = ${fmt(ca, cb)}`, 10 * k, hh + gap + 10 * k + fs);
+    capSet("juliaCap", smoothN(0, 0, ca, cb, 400) < 0 ? "c is in the set: its Julia set is one piece." : "c is outside the set: its Julia set breaks into dust.");
+  }
+
+  const anims = { orbit: { draw: drawOrbit, len: ORBIT_LEN }, many: { draw: drawMany, len: MANY_LEN }, julia: { draw: drawJulia, len: JULIA_LEN } };
+  let active = null, tStart = 0;
+  // With reduced motion nothing runs by itself: the animation slides show their final frame and a button plays them once.
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.documentElement.classList.toggle("reduced", reduced);
+  let playing = !reduced;
+  const finalT = (a) => a.len - 2;
+  function frame(now) {
+    if (active && playing) {
+      const el = (now - tStart) / 1000;
+      if (reduced && el >= finalT(active)) { active.draw(finalT(active)); playing = false; }
+      else active.draw(reduced ? el : el % active.len);
+    }
+    requestAnimationFrame(frame);
+  }
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".animBtn")) return;
+    e.stopPropagation(); tStart = performance.now(); playing = true;
+  }, true);
+  if (!manual) requestAnimationFrame(frame);
+  // For frame-exact clips: __frame(slideIndex, seconds)
+  window.__frame = (i, t) => { go(i); const a = anims[slides[i].dataset.anim]; if (a) a.draw(t); };
+  window.__lens = () => ({ orbit: ORBIT_LEN, many: MANY_LEN, julia: JULIA_LEN });
+
+  // ---------- navigation ----------
+  function arm() {
+    clearTimeout(timer);
+    if (!auto || idx < 0 || idx >= last) return;
+    timer = setTimeout(() => go(idx + 1), Number(slides[idx].dataset.dur || 7) * 1000);
+  }
+  function go(n) {
+    n = Math.max(0, Math.min(last, n));
+    if (n === idx) return;
+    idx = n;
+    slides.forEach((s, i) => s.classList.toggle("on", i === n));
+    const s = slides[n];
+    const run = runOf(n);
+    secEl.textContent = run.sec;
+    cntEl.textContent = run.n > 1 ? `${n - run.start + 1} of ${run.n}` : "";
+    runs.forEach((r) => { r.fill.style.width = Math.max(0, Math.min(1, (n - r.start + 1) / r.n)) * 100 + "%"; });
+    deck.classList.toggle("at-cover", n === 0);
+    deck.style.setProperty("--dur", (s.dataset.dur || 7) + "s");
+    active = anims[s.dataset.anim] || null; tStart = performance.now();
+    if (active) { const a = active; playing = !reduced; requestAnimationFrame(() => { if (active === a) a.draw(reduced ? finalT(a) : 0); }); }
+    arm();
+  }
+  function setAuto(a) { auto = a; playBtn.textContent = a ? "Pause" : "Autoplay"; playBtn.setAttribute("aria-pressed", String(a)); arm(); }
+  playBtn.addEventListener("click", (e) => { e.stopPropagation(); setAuto(!auto); });
+  deck.addEventListener("click", (e) => {
+    if (e.target.closest("a,button")) return;
+    go(e.clientX / innerWidth < 0.33 ? idx - 1 : idx + 1);
+  });
+  addEventListener("keydown", (e) => {
+    if (["ArrowRight", " ", "PageDown"].includes(e.key)) { e.preventDefault(); go(idx + 1); }
+    else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); go(idx - 1); }
+    else if (e.key === "Home") go(0); else if (e.key === "End") go(last);
+    else if (e.key === "p") setAuto(!auto);
+  });
+  document.getElementById("replay")?.addEventListener("click", (e) => { e.stopPropagation(); idx = -1; go(0); });
+  setAuto(auto);
+  go(Number(q.get("s") || 0));
+})();
+</script></body></html>
